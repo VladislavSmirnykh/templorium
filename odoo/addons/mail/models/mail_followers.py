@@ -161,7 +161,7 @@ class MailFollowers(models.Model):
              WHERE m.mail_followers_id = fol.id AND m.mail_message_subtype_id = %s
             ) subrel ON TRUE
          WHERE fol.res_model = %s
-               AND fol.res_id IN %s
+               AND fol.res_id = ANY(%s::uuid[])
 
      UNION ALL
 
@@ -206,7 +206,7 @@ class MailFollowers(models.Model):
 
      WHERE sub_followers.subtype_follower OR partner.id = ANY(%s)
 """
-            params = [subtype_id, records._name, tuple(records.ids), list(pids or []), list(pids or [])]
+            params = [subtype_id, records._name, list(records.ids), list(pids or []), list(pids or [])]
             self.env.cr.execute(query, tuple(params))
             res = self.env.cr.fetchall()
         # partner_ids and records: no sub query for followers but check for follower status
@@ -227,7 +227,7 @@ class MailFollowers(models.Model):
       FROM res_partner partner
  LEFT JOIN mail_followers fol ON fol.partner_id = partner.id
                               AND fol.res_model = %s
-                              AND fol.res_id IN %s
+                              AND fol.res_id = ANY(%s::uuid[])
  LEFT JOIN LATERAL (
         SELECT users.id AS uid,
                users.share AS share,
@@ -250,7 +250,7 @@ class MailFollowers(models.Model):
            sub_user.notification_type,
            sub_user.groups
 """
-            params = [records._name, tuple(records.ids), tuple(pids)]
+            params = [records._name, list(records.ids), tuple(pids)]
             self.env.cr.execute(query, tuple(params))
             simplified_res = self.env.cr.fetchall()
             # simplified query contains res_ids -> flatten it by making it a list

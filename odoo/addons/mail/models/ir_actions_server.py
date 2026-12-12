@@ -304,7 +304,8 @@ class IrActionsServer(models.Model):
     def _get_warning_messages(self):
         warnings = super()._get_warning_messages()
 
-        if self.activity_date_deadline_range < 0:
+        deadline_range = self.activity_date_deadline_range
+        if deadline_range is not None and deadline_range < 0:
             warnings.append(_("The 'Due In' value can't be negative."))
 
         if self.state == 'mail_post' and self.template_id and self.template_id.model_id != self.model_id:

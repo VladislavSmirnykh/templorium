@@ -235,10 +235,24 @@ class ResCompany(models.CachedModel):
         for company in self:
             company.uses_default_logo = not company.logo or company.logo.content == default_logo.content
 
+    @staticmethod
+    def _color_index_for_id(record_id):
+        """Kanban color index 0..11; UUID ids cannot use ``id % 12`` (string formatting)."""
+        if isinstance(record_id, int):
+            return record_id % 12
+        from hashlib import sha512
+        digest = sha512(str(record_id).encode()).hexdigest()
+        return int(digest, 16) % 12
+
     @api.depends('root_id')
     def _compute_color(self):
         for company in self:
-            company.color = company.root_id.partner_id.color or (company.root_id._origin.id % 12)
+            root = company.root_id._origin
+            company.color = (
+                company.root_id.partner_id.color
+                or (root.id and self._color_index_for_id(root.id))
+                or 0
+            )
 
     def _inverse_color(self):
         for company in self:

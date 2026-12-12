@@ -31,8 +31,14 @@ export const menuService = {
         /**
          * @param {string | number | Record<string, any>} menu
          */
+        function resolveMenu(menuOrId) {
+            return typeof menuOrId === "object" && menuOrId !== null
+                ? menuOrId
+                : getMenu(menuOrId);
+        }
+
         function setCurrentMenu(menu) {
-            menu = typeof menu === "number" ? getMenu(menu) : menu;
+            menu = resolveMenu(menu);
             if (menu && menu.appID !== currentAppId()) {
                 currentAppId.set(menu.appID ?? null);
                 sessionStorage.setItem("menu_id", menu.appID);
@@ -89,7 +95,7 @@ export const menuService = {
                 env.bus.trigger("MENUS:APP-CHANGED");
             },
             async selectMenu(menu) {
-                menu = typeof menu === "number" ? getMenu(menu) : menu;
+                menu = resolveMenu(menu);
                 if (!menu.actionID) {
                     return;
                 }
